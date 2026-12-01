@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIPintar – AI Pembantu Permohonan LI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+  :root { --navy:#14213D; --teks:#4A5568; --hijau:#1F7A70; --hijau-muda:#E2F0EC; --latar:#F7F5EF; --kad:#FFFDF8; --garis:#E3DED2; --amber:#F2A541; --merah:#B42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Inter', Arial, sans-serif; background:var(--latar); color:var(--navy); line-height:1.55; }
+  header { background:var(--navy); color:#F7F5EF; padding:28px 20px; }
+  header .wrap { max-width:880px; margin:0 auto; }
+  header h1 { font-family:'Space Grotesk', Arial, sans-serif; margin:0; font-size:32px; }
+  header p { margin:4px 0 0; color:#C9D3E3; }
+  main { max-width:880px; margin:0 auto; padding:24px 20px 60px; }
+  .tabs { display:flex; gap:8px; margin-bottom:20px; }
+  .tab { flex:1; padding:12px; border:2px solid var(--garis); background:var(--kad); border-radius:10px; font-weight:600; cursor:pointer; font-size:15px; color:var(--navy); }
+  .tab.aktif { border-color:var(--hijau); background:var(--hijau-muda); }
+  .kad { background:var(--kad); border:1px solid var(--garis); border-radius:14px; padding:22px; margin-bottom:18px; }
+  h2 { font-family:'Space Grotesk', Arial, sans-serif; font-size:20px; margin:0 0 14px; }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 6px; }
+  label small { font-weight:400; color:var(--teks); }
+  input, textarea, select { width:100%; padding:10px 12px; border:1px solid #CFC9BB; border-radius:8px; font:inherit; font-size:15px; background:#fff; color:var(--navy); }
+  textarea { resize:vertical; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+  @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
+  button.utama { margin-top:18px; width:100%; padding:14px; border:none; border-radius:10px; background:var(--hijau); color:#fff; font-weight:600; font-size:16px; cursor:pointer; }
+  button.utama:disabled { opacity:.6; cursor:wait; }
+  button.kecil { padding:8px 12px; border:1px solid var(--hijau); background:#fff; color:var(--hijau); border-radius:8px; font-weight:600; cursor:pointer; font-size:14px; }
+  .mesej { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:14px; display:none; }
+  .mesej.ralat { display:block; background:#FDECEA; color:var(--merah); }
+  .mesej.ok { display:block; background:var(--hijau-muda); color:#0E4F48; }
+  .amaran { background:#FBEBCF; border-left:4px solid #D99A3A; padding:10px 14px; font-size:14px; margin-bottom:14px; }
+  .barisan { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  ul.tips li { margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--garis); vertical-align:middle; }
+  th { color:var(--teks); font-weight:600; }
+  .tersembunyi { display:none; }
+  .kosong { color:var(--teks); font-size:14px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>LIPintar</h1>
+  <p>Permohonan Latihan Industri yang disesuaikan, bukan disalin.</p>
+</div></header>
+
+<main>
+  <div class="tabs">
+    <button class="tab aktif" data-tab="jana">1. Jana permohonan</button>
+    <button class="tab" data-tab="senarai">2. Permohonan saya</button>
+  </div>
+
+  <!-- TAB 1: JANA -->
+  <section id="tab-jana">
+    <form id="borang" class="kad" novalidate>
+      <h2>Maklumat anda</h2>
+      <div class="grid2">
+        <div><label for="nama">Nama penuh</label><input id="nama" required></div>
+        <div><label for="email">E-mel <small>(untuk peringatan follow-up)</small></label><input id="email" type="email" required></div>
+      </div>
+      <label for="kursus">Kursus / program</label>
+      <input id="kursus" placeholder="cth. Diploma Sains Komputer" required>
+      <label for="resume">Resume anda <small>(salin & tampal teks resume, jangan masukkan No. IC atau alamat penuh)</small></label>
+      <textarea id="resume" rows="8" required></textarea>
+
+      <h2 style="margin-top:22px">Syarikat sasaran</h2>
+      <div class="grid2">
+        <div><label for="syarikat">Nama syarikat</label><input id="syarikat" required></div>
+        <div><label for="jawatan">Jawatan / bahagian <small>(pilihan)</small></label><input id="jawatan" placeholder="cth. Pelatih IT"></div>
+      </div>
+      <label for="maklumat_syarikat">Maklumat syarikat / iklan LI <small>(tampal dari laman web atau iklan)</small></label>
+      <textarea id="maklumat_syarikat" rows="6" required></textarea>
+      <label for="bahasa">Bahasa surat</label>
+      <select id="bahasa"><option value="BM">Bahasa Melayu</option><option value="BI">Bahasa Inggeris</option></select>
+
+      <button class="utama" type="submit" id="btnJana">Jana permohonan dengan AI</button>
+      <div id="mesejJana" class="mesej" role="alert"></div>
+    </form>
+
+    <div id="hasil" class="tersembunyi">
+      <div class="kad">
+        <div class="amaran">Draf ini dijana oleh AI. <b>Semak dan ubah</b> sebelum menghantar, terutamanya bahagian bertanda [isi sendiri].</div>
+        <div class="barisan"><h2>Cover letter</h2><button class="kecil" id="btnSalin" type="button">Salin</button></div>
+        <textarea id="coverLetter" rows="16"></textarea>
+      </div>
+      <div class="kad">
+        <h2>Cadangan penambahbaikan resume</h2>
+        <ul class="tips" id="tips"></ul>
+      </div>
+      <p class="kosong">Permohonan ini telah direkodkan. Jika tiada jawapan selepas 7 hari, LIPintar akan menghantar peringatan bersama draf e-mel follow-up ke e-mel anda.</p>
+    </div>
+  </section>
+
+  <!-- TAB 2: SENARAI -->
+  <section id="tab-senarai" class="tersembunyi">
+    <div class="kad">
+      <h2>Jejak permohonan</h2>
+      <label for="emailCari">E-mel yang anda gunakan</label>
+      <div class="barisan"><input id="emailCari" type="email"><button class="kecil" id="btnMuat" type="button">Papar</button></div>
+      <div id="mesejSenarai" class="mesej" role="alert"></div>
+    </div>
+    <div class="kad">
+      <table>
+        <thead><tr><th>Syarikat</th><th>Tarikh</th><th>Status</th><th></th></tr></thead>
+        <tbody id="badanSenarai"><tr><td colspan="4" class="kosong">Masukkan e-mel dan tekan Papar.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  // ⚙️ TUKAR INI kepada alamat n8n anda (Production URL, tanpa "/lipintar/...")
+  // Contoh n8n Cloud: https://nama-anda.app.n8n.cloud/webhook
+  // Semasa menguji dengan "Test URL", guna .../webhook-test
+  const N8N_BASE = 'https://n8n.demoappchat.com/webhook';
+
+  const STATUS = ['Dihantar', 'Dibalas', 'Temuduga', 'Diterima', 'Ditolak'];
+  const $ = (id) => document.getElementById(id);
+
+  function simpan(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function baca(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function mesej(el, teks, jenis) { el.textContent = teks; el.className = 'mesej ' + jenis; }
+  function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+
+  // Tab
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('aktif', x === t));
+    $('tab-jana').classList.toggle('tersembunyi', t.dataset.tab !== 'jana');
+    $('tab-senarai').classList.toggle('tersembunyi', t.dataset.tab !== 'senarai');
+    if (t.dataset.tab === 'senarai' && !$('emailCari').value) $('emailCari').value = $('email').value || baca('lipintar_email');
+  }));
+
+  // Isi semula maklumat pelajar yang disimpan
+  ['nama', 'email', 'kursus', 'resume'].forEach((k) => { const v = baca('lipintar_' + k); if (v) $(k).value = v; });
+
+  // Jana permohonan
+  $('borang').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {};
+    ['nama', 'email', 'kursus', 'resume', 'syarikat', 'jawatan', 'maklumat_syarikat', 'bahasa'].forEach((k) => data[k] = $(k).value.trim());
+    const wajib = { nama: 'Nama', email: 'E-mel', kursus: 'Kursus', resume: 'Resume', syarikat: 'Nama syarikat', maklumat_syarikat: 'Maklumat syarikat' };
+    const kosong = Object.keys(wajib).filter((k) => !data[k]);
+    if (kosong.length) { mesej($('mesejJana'), 'Sila lengkapkan: ' + kosong.map((k) => wajib[k]).join(', '), 'ralat'); $(kosong[0]).focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)) { mesej($('mesejJana'), 'Format e-mel tidak sah.', 'ralat'); $('email').focus(); return; }
+
+    ['nama', 'email', 'kursus', 'resume'].forEach((k) => simpan('lipintar_' + k, data[k]));
+    $('btnJana').disabled = true; $('btnJana').textContent = 'AI sedang menulis… (10–30 saat)';
+    mesej($('mesejJana'), '', '');
+    try {
+      const res = await fetch(N8N_BASE + '/lipintar/jana', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) throw new Error(json.error || ('Ralat pelayan (' + res.status + ')'));
+      $('coverLetter').value = json.cover_letter || '';
+      $('tips').innerHTML = (json.cadangan_resume || []).map((t) => '<li>' + escapeHtml(t) + '</li>').join('') || '<li class="kosong">Tiada cadangan.</li>';
+      $('hasil').classList.remove('tersembunyi');
+      $('hasil').scrollIntoView({ behavior: 'smooth' });
+      mesej($('mesejJana'), 'Berjaya! Permohonan direkodkan.', 'ok');
+    } catch (err) {
+      mesej($('mesejJana'), 'Gagal menjana: ' + err.message + '. Semak N8N_BASE dan pastikan workflow aktif.', 'ralat');
+    } finally {
+      $('btnJana').disabled = false; $('btnJana').textContent = 'Jana permohonan dengan AI';
+    }
+  });
+
+  $('btnSalin').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('coverLetter').value); $('btnSalin').textContent = 'Disalin ✓'; }
+    catch (e) { $('coverLetter').select(); document.execCommand('copy'); $('btnSalin').textContent = 'Disalin ✓'; }
+    setTimeout(() => $('btnSalin').textContent = 'Salin', 2000);
+  });
+
+  // Senarai & status
+  async function muatSenarai() {
+    const email = $('emailCari').value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { mesej($('mesejSenarai'), 'Masukkan e-mel yang sah.', 'ralat'); return; }
+    mesej($('mesejSenarai'), 'Memuatkan…', 'ok');
+    try {
+      const res = await fetch(N8N_BASE + '/lipintar/senarai?email=' + encodeURIComponent(email));
+      const json = await res.json();
+      const senarai = json.senarai || [];
+      mesej($('mesejSenarai'), senarai.length + ' permohonan dijumpai.', 'ok');
+      $('badanSenarai').innerHTML = senarai.length ? senarai.map((r) => `
+        <tr>
+          <td><b>${escapeHtml(r.syarikat)}</b><br><span class="kosong">${escapeHtml(r.jawatan)}</span></td>
+          <td>${r.tarikh_hantar ? new Date(r.tarikh_hantar).toLocaleDateString('ms-MY') : '-'}${r.follow_up_dihantar ? '<br><span class="kosong">Peringatan dihantar</span>' : ''}</td>
+          <td><select data-id="${escapeHtml(r.id)}" aria-label="Status ${escapeHtml(r.syarikat)}">${STATUS.map((s) => `<option${s === r.status ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
+          <td><button class="kecil" type="button" data-simpan="${escapeHtml(r.id)}">Simpan</button></td>
+        </tr>`).join('') : '<tr><td colspan="4" class="kosong">Tiada permohonan untuk e-mel ini.</td></tr>';
+    } catch (err) {
+      mesej($('mesejSenarai'), 'Gagal memuatkan senarai: ' + err.message, 'ralat');
+    }
+  }
+  $('btnMuat').addEventListener('click', muatSenarai);
+
+  $('badanSenarai').addEventListener('click', async (e) => {
+    const id = e.target.dataset.simpan;
+    if (!id) return;
+    const status = document.querySelector(`select[data-id="${CSS.escape(id)}"]`).value;
+    e.target.disabled = true; e.target.textContent = '…';
+    try {
+      const res = await fetch(N8N_BASE + '/lipintar/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(id), status }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) throw new Error(json.error || res.status);
+      e.target.textContent = 'Disimpan ✓';
+    } catch (err) {
+      e.target.textContent = 'Gagal';
+      mesej($('mesejSenarai'), 'Gagal kemas kini status: ' + err.message, 'ralat');
+    } finally {
+      setTimeout(() => { e.target.disabled = false; e.target.textContent = 'Simpan'; }, 1800);
+    }
+  });
+</script>
+</body>
+</html>

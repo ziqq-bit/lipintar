@@ -1,0 +1,324 @@
+{
+  "name": "LIPintar 3 - Status & Senarai",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lipintar/status",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "df5d2203-f675-4ab5-bcba-19ee8b2e4ad2",
+      "name": "Webhook Status",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "ccc7b2ad-9a44-4f2b-b46b-5582e6e2f182"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Semak id dan status yang dihantar oleh frontend\nconst SAH = ['Dihantar', 'Dibalas', 'Temuduga', 'Diterima', 'Ditolak'];\nreturn $input.all().map((item) => {\n  const b = item.json.body || {};\n  const id = Number(b.id);\n  const status = String(b.status || '').trim();\n  let error = '';\n  if (!Number.isInteger(id) || id <= 0) error = 'ID permohonan tidak sah';\n  else if (!SAH.includes(status)) error = 'Status mesti salah satu: ' + SAH.join(', ');\n  return { json: { id, status, valid: !error, error } };\n});"
+      },
+      "id": "10092a23-15a5-4c95-9a26-17863138847d",
+      "name": "Sahkan Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1e63218-d59a-4373-9724-94a8dea25ef7",
+      "name": "Status Sah?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Av7n7rh9U1hUqJmh",
+          "cachedResultName": "lipintar_permohonan"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Sahkan Status').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $('Sahkan Status').item.json.status }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d10d03c4-aeb6-4c17-82df-3cac7066a2e9",
+      "name": "Kemas Kini Status",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, id: $('Sahkan Status').item.json.id, status: $('Sahkan Status').item.json.status } }}",
+        "options": {}
+      },
+      "id": "28f7cf2c-01a7-4af2-845a-0e12cd60ce94",
+      "name": "Status Berjaya",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        900,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "389ec08d-6c47-4424-a68b-2366f7cc2164",
+      "name": "Ralat Status",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        680,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "lipintar/senarai",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "06c29b61-96a7-46a8-9327-4808da7ac8c6",
+      "name": "Webhook Senarai",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "7f3d6445-984c-4412-a589-a8cd5cbc84de"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Av7n7rh9U1hUqJmh",
+          "cachedResultName": "lipintar_permohonan"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ String($json.query.email || '').trim().toLowerCase() }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "98c81111-d1f8-4568-83d9-46ac280f34a3",
+      "name": "Ambil Permohonan Pelajar",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        420
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Pulangkan hanya permohonan milik e-mel ini, terbaru dahulu\nconst email = String($('Webhook Senarai').first().json.query.email || '').trim().toLowerCase();\nconst senarai = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r.id && email && String(r.email || '').toLowerCase() === email)\n  .sort((a, b) => new Date(b.tarikh_hantar).getTime() - new Date(a.tarikh_hantar).getTime())\n  .map((r) => ({\n    id: r.id,\n    syarikat: r.syarikat,\n    jawatan: r.jawatan,\n    status: r.status,\n    tarikh_hantar: r.tarikh_hantar,\n    follow_up_dihantar: r.follow_up_dihantar === true || r.follow_up_dihantar === 'true',\n  }));\nreturn [{ json: { ok: true, senarai } }];"
+      },
+      "id": "904b4f59-33bf-4b73-8265-96ca6422282c",
+      "name": "Susun Senarai",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "633beba5-dc7d-4226-a795-52f08d8294af",
+      "name": "Hantar Senarai",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Status": {
+      "main": [
+        [
+          {
+            "node": "Sahkan Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahkan Status": {
+      "main": [
+        [
+          {
+            "node": "Status Sah?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status Sah?": {
+      "main": [
+        [
+          {
+            "node": "Kemas Kini Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ralat Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kemas Kini Status": {
+      "main": [
+        [
+          {
+            "node": "Status Berjaya",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Senarai": {
+      "main": [
+        [
+          {
+            "node": "Ambil Permohonan Pelajar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil Permohonan Pelajar": {
+      "main": [
+        [
+          {
+            "node": "Susun Senarai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Susun Senarai": {
+      "main": [
+        [
+          {
+            "node": "Hantar Senarai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

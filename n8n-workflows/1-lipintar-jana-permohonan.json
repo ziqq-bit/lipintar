@@ -1,0 +1,365 @@
+{
+  "name": "LIPintar 1 - Jana Permohonan",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lipintar/jana",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "b858c8f8-989b-43d6-aa7f-9cc4d7d6301d",
+      "name": "Webhook Jana",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "40c5ab73-5a9c-4592-987a-e5467f067f82"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Ambil data borang daripada frontend dan semak medan wajib\nconst out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body || {};\n  const f = (k) => (b[k] ?? '').toString().trim();\n  const data = {\n    nama: f('nama'),\n    email: f('email').toLowerCase(),\n    kursus: f('kursus'),\n    resume: f('resume'),\n    syarikat: f('syarikat'),\n    jawatan: f('jawatan') || 'Pelatih Latihan Industri',\n    maklumat_syarikat: f('maklumat_syarikat'),\n    bahasa: f('bahasa') === 'BI' ? 'BI' : 'BM',\n  };\n  const wajib = ['nama', 'email', 'kursus', 'resume', 'syarikat', 'maklumat_syarikat'];\n  const kosong = wajib.filter((k) => !data[k]);\n  let error = '';\n  if (kosong.length) error = 'Sila lengkapkan: ' + kosong.join(', ');\n  else if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(data.email)) error = 'Format e-mel tidak sah';\n  else if (data.resume.length > 8000 || data.maklumat_syarikat.length > 6000) error = 'Teks terlalu panjang. Sila ringkaskan.';\n  out.push({ json: { ...data, valid: !error, error } });\n}\nreturn out;"
+      },
+      "id": "d08dc3e6-35cb-413a-b8a4-3cf5ee0f890a",
+      "name": "Sahkan Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2e1c6d6c-fdef-4be3-9ca2-7537f2a482da",
+      "name": "Input Lengkap?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Anda ialah penasihat kerjaya yang membantu pelajar IPT di Malaysia memohon Latihan Industri (LI).\n\nPERATURAN:\n- Guna HANYA maklumat dalam RESUME PELAJAR. Jangan reka kemahiran, pengalaman, sijil atau pencapaian.\n- Jika maklumat penting tiada, tulis [isi sendiri: ...] sebagai tempat kosong.\n- Tulis dalam {{ $json.bahasa === 'BI' ? 'Bahasa Inggeris' : 'Bahasa Melayu' }} yang profesional dan ringkas (maksimum 300 patah perkataan).\n- Kaitkan kemahiran dan projek pelajar secara khusus dengan keperluan syarikat.\n\nMAKLUMAT PELAJAR\nNama: {{ $json.nama }}\nKursus: {{ $json.kursus }}\nE-mel: {{ $json.email }}\n\nRESUME PELAJAR:\n{{ $json.resume }}\n\nSYARIKAT: {{ $json.syarikat }}\nJAWATAN/BAHAGIAN: {{ $json.jawatan }}\nMAKLUMAT SYARIKAT / IKLAN LI:\n{{ $json.maklumat_syarikat }}\n\nBalas dalam format JSON SAHAJA, tanpa teks lain:\n{\"cover_letter\": \"...\", \"cadangan_resume\": [\"...\", \"...\", \"...\"]}\ncadangan_resume: 3 hingga 5 cadangan khusus untuk menambah baik resume bagi syarikat ini.",
+        "hasOutputParser": false
+      },
+      "id": "1ced0184-820e-490e-9d81-70559e00c755",
+      "name": "Jana Permohonan (AI)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        680,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "model": "deepseek-chat",
+        "options": {
+          "temperature": 0.4,
+          "responseFormat": "json_object"
+        }
+      },
+      "id": "9cfe96fe-11cf-4e7c-919f-49e4929d6124",
+      "name": "DeepSeek Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        680,
+        220
+      ],
+      "credentials": {
+        "deepSeekApi": {
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Tukar jawapan AI kepada JSON yang kemas (sokong output terus atau teks)\nlet hasil = null;\nif ($json.cover_letter !== undefined) {\n  hasil = $json;\n} else {\n  const raw = String($json.text || $json.output || '').replace(/```json|```/g, '').trim();\n  try {\n    hasil = JSON.parse(raw);\n  } catch (e) {\n    const m = raw.match(/\\{[\\s\\S]*\\}/);\n    try { hasil = m ? JSON.parse(m[0]) : null; } catch (e2) { hasil = null; }\n  }\n  if (!hasil) hasil = { cover_letter: raw, cadangan_resume: [] };\n}\nconst asal = $('Sahkan Input').item.json;\nreturn {\n  json: {\n    nama: asal.nama,\n    email: asal.email,\n    kursus: asal.kursus,\n    syarikat: asal.syarikat,\n    jawatan: asal.jawatan,\n    bahasa: asal.bahasa,\n    cover_letter: String(hasil.cover_letter || ''),\n    cadangan_resume: Array.isArray(hasil.cadangan_resume) ? hasil.cadangan_resume.map(String) : [],\n  },\n};"
+      },
+      "id": "1be9a607-f9ed-486b-9c4b-c63d7ab51088",
+      "name": "Proses Output AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Av7n7rh9U1hUqJmh",
+          "cachedResultName": "lipintar_permohonan"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nama": "={{ $json.nama }}",
+            "email": "={{ $json.email }}",
+            "kursus": "={{ $json.kursus }}",
+            "syarikat": "={{ $json.syarikat }}",
+            "jawatan": "={{ $json.jawatan }}",
+            "bahasa": "={{ $json.bahasa }}",
+            "status": "Dihantar",
+            "tarikh_hantar": "={{ $now.toISO() }}",
+            "follow_up_dihantar": false
+          },
+          "schema": [
+            {
+              "id": "nama",
+              "displayName": "nama",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kursus",
+              "displayName": "kursus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "syarikat",
+              "displayName": "syarikat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "jawatan",
+              "displayName": "jawatan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bahasa",
+              "displayName": "bahasa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tarikh_hantar",
+              "displayName": "tarikh_hantar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "follow_up_dihantar",
+              "displayName": "follow_up_dihantar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "44748b63-1b73-40ad-be0f-83e1e6d02825",
+      "name": "Simpan Permohonan",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1220,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, id: $json.id, cover_letter: $('Proses Output AI').item.json.cover_letter, cadangan_resume: $('Proses Output AI').item.json.cadangan_resume } }}",
+        "options": {}
+      },
+      "id": "b70999a7-0e3c-4654-ab30-6955bd37f911",
+      "name": "Hantar Hasil",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1440,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "fbfd9c72-e403-4131-815e-073536ca5a55",
+      "name": "Ralat Input",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        680,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Jana": {
+      "main": [
+        [
+          {
+            "node": "Sahkan Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahkan Input": {
+      "main": [
+        [
+          {
+            "node": "Input Lengkap?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Lengkap?": {
+      "main": [
+        [
+          {
+            "node": "Jana Permohonan (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ralat Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jana Permohonan (AI)": {
+      "main": [
+        [
+          {
+            "node": "Proses Output AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proses Output AI": {
+      "main": [
+        [
+          {
+            "node": "Simpan Permohonan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simpan Permohonan": {
+      "main": [
+        [
+          {
+            "node": "Hantar Hasil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Jana Permohonan (AI)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
