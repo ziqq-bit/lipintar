@@ -24,6 +24,20 @@ n8n-workflows/           Eksport workflow n8n (untuk sandaran / import semula)
 
 ## Deploy ke Vercel
 
+**Produksi:** <https://lipintar.vercel.app> (projek Vercel: `geng-04/lipintar`)
+
+Deploy manual dari PC:
+
+```bash
+vercel deploy --prod --yes
+```
+
+> Nota: projek ini dicipta melalui CLI, jadi **push ke GitHub belum auto-deploy**.
+> Untuk auto-deploy, sambungkan repo: `vercel git connect` (perlu login connection GitHub
+> pada akaun Vercel) atau Project → Settings → Git di dashboard.
+
+### Deploy kali pertama (rujukan)
+
 1. Push repo ini ke GitHub.
 2. Pergi ke [vercel.com/new](https://vercel.com/new) → **Import** repo `lipintar`.
 3. Framework Preset: **Other**. Build Command: *kosongkan*. Output Directory: *kosongkan* (root).
